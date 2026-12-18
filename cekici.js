@@ -1,8 +1,7 @@
 import Parser from 'rss-parser';
 import { createClient } from '@supabase/supabase-js';
 
-const projeKodu = 'eyjnhbyaxiwjigtejilh';
-const supabaseUrl = `https://${projeKodu}.supabase.co`;
+const supabaseUrl = (process.env.SUPABASE_URL || '').trim();
 const supabaseKey = (process.env.SUPABASE_KEY || '').trim();
 const rssUrl = (process.env.RSS_URL || '').trim();
 
@@ -37,6 +36,7 @@ async function ilanlariGuncelle() {
     console.log('Başarıyla tamamlandı!');
   } catch (err) {
     console.error('Hata mesajı:', err.message);
+    if (err.cause) console.error('Detay:', err.cause);
     process.exit(1);
   }
 }
