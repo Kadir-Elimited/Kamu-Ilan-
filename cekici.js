@@ -1,7 +1,6 @@
 import Parser from 'rss-parser';
 import { createClient } from '@supabase/supabase-js';
 
-// URL'yi doğrudan buraya sabitliyoruz (hata ihtimalini sıfırlamak için)
 const supabaseUrl = 'https://supabase.co';
 const supabaseKey = (process.env.SUPABASE_KEY || '').trim();
 const rssUrl = (process.env.RSS_URL || '').trim();
