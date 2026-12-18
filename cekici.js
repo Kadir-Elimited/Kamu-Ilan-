@@ -1,7 +1,8 @@
 import Parser from 'rss-parser';
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = (process.env.SUPABASE_URL || '').trim();
+// URL'yi doğrudan buraya sabitliyoruz (hata ihtimalini sıfırlamak için)
+const supabaseUrl = 'https://supabase.co';
 const supabaseKey = (process.env.SUPABASE_KEY || '').trim();
 const rssUrl = (process.env.RSS_URL || '').trim();
 
@@ -35,7 +36,8 @@ async function ilanlariGuncelle() {
     if (error) throw error;
     console.log('Başarıyla tamamlandı!');
   } catch (err) {
-    console.error('Hata oluştu:', err.message);
+    console.error('Hata mesajı:', err.message);
+    if (err.cause) console.error('Asıl sebep:', err.cause);
     process.exit(1);
   }
 }
