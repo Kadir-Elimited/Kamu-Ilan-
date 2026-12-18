@@ -1,0 +1,29 @@
+name: Kamu İlanlarını Güncelle
+
+on:
+  schedule:
+    # Her 30 dakikada bir otomatik çalışır
+    - cron: '*/30 * * * *'
+  workflow_dispatch: # İstediğin zaman manuel tetikleyebilmen için
+
+jobs:
+  veri-cek:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Paketleri yükle
+        run: npm install
+
+      - name: İlanları çek ve Supabase'e kaydet
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          RSS_URL: ${{ secrets.RSS_URL }}
+        run: node cekici.js
