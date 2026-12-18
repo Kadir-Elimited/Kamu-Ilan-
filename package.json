@@ -1,0 +1,9 @@
+{
+  "name": "kamu-ilan-botu",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "rss-parser": "^3.13.0"
+  }
+}
