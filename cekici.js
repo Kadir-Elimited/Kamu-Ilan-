@@ -1,7 +1,8 @@
 import Parser from 'rss-parser';
-import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = (process.env.SUPABASE_URL || '').trim();
+const rawUrl = (process.env.SUPABASE_URL || '').trim();
+// Eğer URL'nin sonunda /rest/v1/ varsa otomatik temizler:
+const baseUrl = rawUrl.replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
 const supabaseKey = (process.env.SUPABASE_KEY || '').trim();
 const rssUrl = (process.env.RSS_URL || '').trim();
 
@@ -11,10 +12,9 @@ const parser = new Parser({
   }
 });
 
-const supabase = createClient(supabaseUrl, supabaseKey);
-
 async function ilanlariGuncelle() {
   try {
+    console.log('Hedef Supabase adresi uzunluğu:', baseUrl.length);
     console.log('Kariyer Kapısı RSS taranıyor...');
     const feed = await parser.parseURL(rssUrl);
 
@@ -28,15 +28,26 @@ async function ilanlariGuncelle() {
 
     console.log(`Toplam ${islenecekIlanlar.length} ilan bulundu, veritabanına aktarılıyor...`);
 
-    const { error } = await supabase
-      .from('ilanlar')
-      .upsert(islenecekIlanlar, { onConflict: 'link', ignoreDuplicates: true });
+    const response = await fetch(`${baseUrl}/rest/v1/ilanlar?on_conflict=link`, {
+      method: 'POST',
+      headers: {
+        'apikey': supabaseKey,
+        'Authorization': `Bearer ${supabaseKey}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=ignore-duplicates,return=minimal'
+      },
+      body: JSON.stringify(islenecekIlanlar)
+    });
 
-    if (error) throw error;
-    console.log('Başarıyla tamamlandı!');
+    if (!response.ok) {
+      const hataMetni = await response.text();
+      throw new Error(`HTTP ${response.status}: ${hataMetni}`);
+    }
+
+    console.log('Başarıyla tamamlandı! İlanlar veritabanına yazıldı.');
   } catch (err) {
     console.error('Hata mesajı:', err.message);
-    if (err.cause) console.error('Detay:', err.cause);
+    if (err.cause) console.error('Teknik detay:', err.cause);
     process.exit(1);
   }
 }
