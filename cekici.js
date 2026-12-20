@@ -1,8 +1,9 @@
 async function resmiGazeteCek() {
   try {
-    console.log('2/2: Resmî Gazete Çeşitli İlanlar (son 4 gün) taranıyor...');
+    console.log('2/2: Resmî Gazete taranıyor...');
     const ilanlar = [];
-    const yolParcasi = ['ilanlar', 'eskiilanlar'].join('/');
+    const protokol = 'https:/';
+    const domain = 'www.resmigazete.gov.tr';
 
     for (let gunFarki = 0; gunFarki < 4; gunFarki++) {
       const tarih = new Date(Date.now() + 3 * 60 * 60 * 1000 - gunFarki * 86400000);
@@ -10,14 +11,14 @@ async function resmiGazeteCek() {
       const ay = String(tarih.getUTCMonth() + 1).padStart(2, '0');
       const gun = String(tarih.getUTCDate()).padStart(2, '0');
 
-     const klasorYolu = 'https://resmigazete.gov.tr' + '/' + yolParcasi + '/' + yil + '/' + ay;
-
-      const rgUrl = klasorYolu + '/' + yil + ay + gun + '-4.htm';
+      const klasorYolu = [protokol, domain, 'ilanlar', 'eskiilanlar', yil, ay].join('/');
+      const rgUrl = `${klasorYolu}/${yil}${ay}${gun}-4.htm`;
 
       const res = await fetch(rgUrl, {
         headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }
       });
 
+      console.log(`${gun}.${ay}.${yil} durumu: HTTP ${res.status}`);
       if (!res.ok) continue;
 
       const buffer = await res.arrayBuffer();
@@ -37,7 +38,7 @@ async function resmiGazeteCek() {
         if (metin.length > 15 && kamuAnahtarKelimeler.test(metin)) {
           const tamLink = yol.startsWith('http')
             ? yol
-            : klasorYolu + '/' + yol.replace(/^\.?\//, '');
+            : `${klasorYolu}/${yol.replace(/^\.?\//, '')}`;
 
           ilanlar.push({
             baslik: metin,
