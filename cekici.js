@@ -11,12 +11,11 @@ const parser = new Parser({
   }
 });
 
-// Aynı ilanın farklı kaynaklardan çift kaydını önleyen "Parmak İzi" üretici
 function parmakIziUret(baslik) {
   return (baslik || '')
     .toLocaleLowerCase('tr-TR')
-    .replace(/[^a-z0-9ğüşıöç]/g, '') // Noktalama ve boşlukları sil
-    .slice(0, 75); // İlk 75 karakteri baz al
+    .replace(/[^a-z0-9ğüşıöç]/g, '')
+    .slice(0, 75);
 }
 
 // 1. Kaynak: Kariyer Kapısı RSS
@@ -46,18 +45,21 @@ async function kariyerKapisiCek() {
 async function resmiGazeteCek() {
   try {
     console.log('2/2: Resmî Gazete Çeşitli İlanlar taranıyor...');
-    const bugun = new Date();
-    const yil = bugun.getFullYear();
-    const ay = String(bugun.getMonth() + 1).padStart(2, '0');
-    const gun = String(bugun.getDate()).padStart(2, '0');
+    // Türkiye saatine (UTC+3) göre bugünün tarihini al
+    const simdi = new Date(Date.now() + 3 * 60 * 60 * 1000);
+    const yil = simdi.getUTCFullYear();
+    const ay = String(simdi.getUTCMonth() + 1).padStart(2, '0');
+    const gun = String(simdi.getUTCDate()).padStart(2, '0');
     
-    const rgUrl = `https://resmigazete.gov.tr{yil}/${ay}/${yil}${ay}${gun}-4.htm`;
+    const klasorYolu = 'https://resmigazete.gov.tr' + yil + '/' + ay;
+    const rgUrl = klasorYolu + '/' + yil + ay + gun + '-4.htm';
+
     const res = await fetch(rgUrl, {
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }
     });
 
     if (!res.ok) {
-      console.log('Bugüne ait Çeşitli İlanlar sayfası henüz yayımlanmamış.');
+      console.log('Bugüne ait Çeşitli İlanlar sayfası bulunamadı (HTTP ' + res.status + ').');
       return [];
     }
 
@@ -79,13 +81,13 @@ async function resmiGazeteCek() {
       if (metin.length > 15 && kamuAnahtarKelimeler.test(metin)) {
         const tamLink = yol.startsWith('http') 
           ? yol 
-          : `https://resmigazete.gov.tr{yil}/${ay}/${yol.replace(/^\.?\//, '')}`;
+          : klasorYolu + '/' + yol.replace(/^\.?\//, '');
 
         ilanlar.push({
           baslik: metin,
           kurum: 'Resmî Gazete / SBB',
           link: tamLink,
-          yayin_tarihi: bugun.toISOString(),
+          yayin_tarihi: new Date().toISOString(),
           kaynak: 'Resmî Gazete',
           parmak_izi: parmakIziUret(metin)
         });
@@ -106,7 +108,6 @@ async function hepsiniGuncelle() {
       resmiGazeteCek()
     ]);
 
-    // Önce kendi içinde aynı parmak izine sahip olanları tekilleştir (Kariyer Kapısı öncelikli)
     const tekilHarita = new Map();
     for (const ilan of [...kkIlanlar, ...rgIlanlar]) {
       if (!tekilHarita.has(ilan.parmak_izi)) {
@@ -119,7 +120,6 @@ async function hepsiniGuncelle() {
 
     if (temizIlanListesi.length === 0) return;
 
-    // Hem link hem de parmak_izi çakışmalarını yoksayarak Supabase'e yaz
     const response = await fetch(`${baseUrl}/rest/v1/ilanlar?on_conflict=parmak_izi`, {
       method: 'POST',
       headers: {
