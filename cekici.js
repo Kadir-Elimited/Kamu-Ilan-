@@ -10,7 +10,7 @@ async function resmiGazeteCek() {
       const ay = String(tarih.getUTCMonth() + 1).padStart(2, '0');
       const gun = String(tarih.getUTCDate()).padStart(2, '0');
 
-      const klasorYolu = 'https://resmigazete.gov.tr' + yolParcasi + '/' + yil + '/' + ay;
+     const klasorYolu = 'https://resmigazete.gov.tr' + '/' + yolParcasi + '/' + yil + '/' + ay;
 
       const rgUrl = klasorYolu + '/' + yil + ay + gun + '-4.htm';
 
